@@ -1,0 +1,138 @@
+local ADMIN_NAME = "Sammy"
+local DELAY_TIME = 0.1
+
+local Players = game:GetService("Players")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+local UserInputService = game:GetService("UserInputService")
+
+local ScreenGui = Instance.new("ScreenGui")
+local MainFrame = Instance.new("Frame")
+local UICorner = Instance.new("UICorner")
+local Title = Instance.new("TextLabel")
+local ToggleBtn = Instance.new("TextButton")
+local StatusLabel = Instance.new("TextLabel")
+
+ScreenGui.Name = "StelingChatHelper"
+ScreenGui.Parent = game:GetService("CoreGui") or Players.LocalPlayer:WaitForChild("PlayerGui")
+ScreenGui.ResetOnSpawn = false
+
+MainFrame.Name = "MainFrame"
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
+MainFrame.Position = UDim2.new(0.05, 0, 0.4, 0)
+MainFrame.Size = UDim2.new(0, 180, 0, 120)
+MainFrame.Active = true
+MainFrame.Draggable = true
+
+UICorner.CornerRadius = UDim.new(0, 10)
+UICorner.Parent = MainFrame
+
+Title.Name = "Title"
+Title.Parent = MainFrame
+Title.BackgroundTransparency = 1
+Title.Size = UDim2.new(1, 0, 0.3, 0)
+Title.Font = Enum.Font.GothamBold
+Title.Text = "Steling Client"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextSize = 14
+
+ToggleBtn.Name = "ToggleBtn"
+ToggleBtn.Parent = MainFrame
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(46, 204, 113)
+ToggleBtn.Position = UDim2.new(0.1, 0, 0.35, 0)
+ToggleBtn.Size = UDim2.new(0.8, 0, 0.25, 0)
+ToggleBtn.Font = Enum.Font.Gotham
+ToggleBtn.Text = "Auto Chat: ON"
+ToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ToggleBtn.TextSize = 12
+local ToggleCorner = Instance.new("UICorner", ToggleBtn)
+ToggleCorner.CornerRadius = UDim.new(0, 6)
+
+StatusLabel.Name = "StatusLabel"
+StatusLabel.Parent = MainFrame
+StatusLabel.BackgroundTransparency = 1
+StatusLabel.Position = UDim2.new(0, 0, 0.65, 0)
+StatusLabel.Size = UDim2.new(1, 0, 0.3, 0)
+StatusLabel.Font = Enum.Font.Gotham
+StatusLabel.Text = "Chưa vào vị trí"
+StatusLabel.TextColor3 = Color3.fromRGB(231, 76, 60)
+StatusLabel.TextSize = 12
+
+local isScriptEnabled = true
+
+ToggleBtn.MouseButton1Click:Connect(function()
+    isScriptEnabled = not isScriptEnabled
+    if isScriptEnabled then
+        ToggleBtn.BackgroundColor3 = Color3.fromRGB(46, 204, 113)
+        ToggleBtn.Text = "Auto Chat: ON"
+    else
+        ToggleBtn.BackgroundColor3 = Color3.fromRGB(231, 76, 60)
+        ToggleBtn.Text = "Auto Chat: OFF"
+    end
+end)
+
+UserInputService.TextBoxFocused:Connect(function(textBox)
+    if textBox:IsDescendantOf(Players.LocalPlayer.PlayerGui) then
+        StatusLabel.Text = "Đã vào vị trí"
+        StatusLabel.TextColor3 = Color3.fromRGB(46, 204, 113)
+    end
+end)
+
+UserInputService.TextBoxFocusReleased:Connect(function(textBox)
+    if textBox:IsDescendantOf(Players.LocalPlayer.PlayerGui) then
+        StatusLabel.Text = "Chưa vào vị trí"
+        StatusLabel.TextColor3 = Color3.fromRGB(231, 76, 60)
+    end
+end)
+
+local function focusChatBar()
+    local localPlayer = Players.LocalPlayer
+    if not localPlayer then return false end
+    local playerGui = localPlayer:WaitForChild("PlayerGui")
+    
+    local chatWindow = playerGui:FindFirstChild("ChatWindow", true)
+    if chatWindow and chatWindow:FindFirstChild("ChatBar", true) then
+        local bar = chatWindow:FindFirstChild("ChatBar", true)
+        if bar:IsA("TextBox") then
+            bar:CaptureFocus()
+            return true
+        end
+    end
+    
+    local chatBar = playerGui:FindFirstChild("ChatBar", true)
+    if chatBar and chatBar:IsA("TextBox") then
+        chatBar:CaptureFocus()
+        return true
+    end
+    return false
+end
+
+local function autoType(message)
+    if not isScriptEnabled then return end
+    task.wait(DELAY_TIME) 
+    
+    if focusChatBar() then
+        local currentTextBox = UserInputService:GetFocusedTextBox()
+        if currentTextBox then
+            currentTextBox.Text = message
+            task.wait(0.01)
+            VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Return, false, game)
+            VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Return, false, game)
+        end
+    end
+end
+
+local function connectPlayer(player)
+    if player.Name == ADMIN_NAME then
+        player.Chatted:Connect(function(message)
+            if message and message ~= "" then
+                autoType(message)
+            end
+        end)
+    end
+end
+
+for _, player in ipairs(Players:GetPlayers()) do
+    connectPlayer(player)
+end
+Players.PlayerAdded:Connect(connectPlayer)
